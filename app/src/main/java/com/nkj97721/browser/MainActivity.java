@@ -118,23 +118,23 @@ public class MainActivity extends android.app.Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(12), 0, dp(8), 0);
+        top.setPadding(dp(16), 0, dp(8), 0);
         root.addView(top, new LinearLayout.LayoutParams(-1, dp(48)));
 
         addressBar = new EditText(this);
         addressBar.setSingleLine(true);
         addressBar.setTextColor(WHITE);
-        addressBar.setHintTextColor(0xFF777777);
-        addressBar.setHint("Google / URL");
+        addressBar.setHintTextColor(0xFF888888);
+        addressBar.setHint("Google");
         addressBar.setTextSize(14);
-        addressBar.setPadding(0, 0, dp(8), 0);
+        addressBar.setPadding(dp(2), 0, dp(8), 0);
         addressBar.setBackgroundColor(BLACK);
         addressBar.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         addressBar.setImeOptions(EditorInfo.IME_ACTION_GO);
         top.addView(addressBar, new LinearLayout.LayoutParams(0, -1, 1));
 
-        TextView refresh = makeTopButton("↻");
-        top.addView(refresh, new LinearLayout.LayoutParams(dp(36), -1));
+        TextView refresh = makeTopButton("刷");
+        top.addView(refresh, new LinearLayout.LayoutParams(dp(42), -1));
         refresh.setOnClickListener(v -> refreshPage());
 
         addressBar.setOnEditorActionListener((v, actionId, event) -> {
@@ -151,13 +151,13 @@ public class MainActivity extends android.app.Activity {
             return true;
         });
 
+        addWhiteRule(root);
         pageContainer = new FrameLayout(this);
         root.addView(pageContainer, new LinearLayout.LayoutParams(-1, 0, 1));
 
         webView = new WebView(this);
         webView.setBackgroundColor(BLACK);
         pageContainer.addView(webView, new FrameLayout.LayoutParams(-1, -1));
-
         homePage = buildHomePage();
         pageContainer.addView(homePage, new FrameLayout.LayoutParams(-1, -1));
 
@@ -167,7 +167,7 @@ public class MainActivity extends android.app.Activity {
                 if (a == null || b == null) return false;
                 float dx = b.getX() - a.getX();
                 float dy = b.getY() - a.getY();
-                if (Math.abs(dx) > dp(85) && Math.abs(dx) > Math.abs(dy) * 1.25f) {
+                if (Math.abs(dx) > dp(65) && Math.abs(dx) > Math.abs(dy) * 1.2f) {
                     switchTabBySwipe(dx < 0 ? 1 : -1);
                     return true;
                 }
@@ -184,36 +184,45 @@ public class MainActivity extends android.app.Activity {
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER);
         bottom.setPadding(dp(8), 0, dp(8), 0);
-        root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(44)));
-        addBottomAction(bottom, "⌕", this::findInPage);
-        addBottomAction(bottom, "▤", this::showTabs);
-        addBottomAction(bottom, "+", () -> openTab(null, true));
-        addBottomAction(bottom, "↗", this::shareCurrentPage);
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(48)));
+        addBottomAction(bottom, "找", this::findInPage);
+        addBottomAction(bottom, "表", this::showTabs);
+        addBottomAction(bottom, "新", () -> openTab(null, true));
+        addBottomAction(bottom, "享", this::shareCurrentPage);
+        bottom.setOnTouchListener(swipe);
     }
 
     private LinearLayout buildHomePage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(18), dp(20), dp(6));
+        page.setGravity(Gravity.CENTER);
+        page.setPadding(dp(18), dp(12), dp(18), dp(12));
         page.setBackgroundColor(BLACK);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER);
+        scroll.addView(center, new ScrollView.LayoutParams(-1, -1));
 
         bookmarkGrid = new GridLayout(this);
         bookmarkGrid.setColumnCount(1);
         bookmarkGrid.setUseDefaultMargins(false);
-        scroll.addView(bookmarkGrid, new ScrollView.LayoutParams(-1, -2));
+        center.addView(bookmarkGrid, new LinearLayout.LayoutParams(-1, -2));
         rebuildBookmarkGrid();
 
         TextView add = new TextView(this);
         add.setText("+");
         add.setTextColor(WHITE);
         add.setTextSize(22);
-        add.setGravity(Gravity.CENTER_VERTICAL);
+        add.setGravity(Gravity.CENTER);
         add.setContentDescription("添加收藏网址");
-        page.addView(add, new LinearLayout.LayoutParams(-1, dp(42)));
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(-1, dp(48));
+        center.addView(add, addParams);
         add.setOnClickListener(v -> promptAddBookmark());
         return page;
     }
@@ -221,25 +230,25 @@ public class MainActivity extends android.app.Activity {
     private void rebuildBookmarkGrid() {
         if (bookmarkGrid == null) return;
         bookmarkGrid.removeAllViews();
-        for (String url : bookmarks) {
+        for (int i = 0; i < bookmarks.size(); i++) {
+            final String url = bookmarks.get(i);
             TextView link = new TextView(this);
-            link.setText(bookmarkTitle(url));
+            link.setText(url);
             link.setTextColor(WHITE);
-            link.setTextSize(15);
-            link.setGravity(Gravity.CENTER_VERTICAL);
+            link.setTextSize(14);
+            link.setGravity(Gravity.CENTER);
             link.setSingleLine(true);
+            link.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
             link.setPadding(dp(4), 0, dp(4), 0);
-
             GridLayout.LayoutParams row = new GridLayout.LayoutParams();
             row.width = -1;
-            row.height = dp(46);
+            row.height = dp(48);
             bookmarkGrid.addView(link, row);
-
+            if (i < bookmarks.size() - 1) addWhiteRule(bookmarkGrid);
             link.setOnClickListener(v -> navigateTo(url));
             link.setOnLongClickListener(v -> {
                 new AlertDialog.Builder(this)
-                        .setTitle("删除收藏？")
-                        .setMessage(url)
+                        .setMessage("删除收藏网址？")
                         .setNegativeButton("取消", null)
                         .setPositiveButton("删除", (dialog, which) -> {
                             bookmarks.remove(url);
@@ -413,55 +422,73 @@ public class MainActivity extends android.app.Activity {
 
     private void showTabs() {
         if (tabs.isEmpty()) return;
-        List<String> labels = new ArrayList<>();
-        for (int i = 0; i < tabs.size(); i++) {
-            BrowserTab tab = tabs.get(i);
-            String name = (tab.title == null || tab.title.isEmpty()) ? "新标签页" : tab.title;
-            if (name.length() > 36) name = name.substring(0, 36) + "…";
-            labels.add((i == activeTab ? "●  " : "○  ") + (i + 1) + ". " + name);
-        }
-
-        ListView list = new ListView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(18), dp(8), dp(18), dp(8));
         list.setBackgroundColor(BLACK);
-        list.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {
-            @NonNull
-            @Override
-            public View getView(int position, View convertView, @NonNull android.view.ViewGroup parent) {
-                TextView item = (TextView) super.getView(position, convertView, parent);
-                item.setTextColor(WHITE);
-                item.setBackgroundColor(BLACK);
-                item.setPadding(dp(18), dp(13), dp(18), dp(13));
-                return item;
-            }
-        });
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("标签页（点击切换，长按关闭）")
-                .setView(list)
-                .setNegativeButton("关闭", null)
-                .setNeutralButton("新标签页", (d, w) -> openTab(null, true))
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(list)
+                .setNegativeButton("关", null)
+                .setPositiveButton("新", (d, w) -> openTab(null, true))
                 .create();
 
-        list.setOnItemClickListener((parent, view, position, id) -> {
-            dialog.dismiss();
-            switchTab(position);
-        });
-        list.setOnItemLongClickListener((parent, view, position, id) -> {
-            if (tabs.size() == 1) {
-                tabs.set(0, new BrowserTab(null, "新标签页"));
-                activeTab = 0;
-                showHome();
-            } else {
-                tabs.remove(position);
-                if (position < activeTab) activeTab--;
-                else if (position == activeTab) activeTab = Math.min(position, tabs.size() - 1);
-                switchTab(activeTab);
-            }
-            dialog.dismiss();
-            toast("标签页已关闭");
-            return true;
-        });
+        for (int i = 0; i < tabs.size(); i++) {
+            final int index = i;
+            BrowserTab tab = tabs.get(i);
+            String label = tab.title == null || tab.title.isEmpty() ? "新标签页" : tab.title;
+            TextView item = new TextView(this);
+            item.setText((i == activeTab ? "●  " : "○  ") + label);
+            item.setTextColor(WHITE);
+            item.setTextSize(14);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setSingleLine(true);
+            item.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            item.setPadding(dp(8), 0, dp(8), 0);
+            list.addView(item, new LinearLayout.LayoutParams(-1, dp(52)));
+            addWhiteRule(list);
+            item.setOnClickListener(v -> {
+                dialog.dismiss();
+                switchTab(index);
+            });
+            final float[] down = new float[2];
+            item.setOnTouchListener((v, event) -> {
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    down[0] = event.getX();
+                    down[1] = event.getY();
+                } else if (event.getAction() == MotionEvent.ACTION_UP) {
+                    float dx = event.getX() - down[0];
+                    if (Math.abs(dx) > dp(55)) {
+                        closeTab(index);
+                        dialog.dismiss();
+                        showTabsIfAny();
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
         dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
+            dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.88f), -2);
+        }
+    }
+
+    private void closeTab(int index) {
+        if (tabs.size() == 1) {
+            tabs.set(0, new BrowserTab(null, "新标签页"));
+            activeTab = 0;
+            showHome();
+            return;
+        }
+        tabs.remove(index);
+        if (index < activeTab) activeTab--;
+        else if (index == activeTab) activeTab = Math.min(index, tabs.size() - 1);
+        switchTab(activeTab);
+    }
+
+    private void showTabsIfAny() {
+        if (!tabs.isEmpty()) showTabs();
     }
 
     private void findInPage() {
@@ -506,31 +533,54 @@ public class MainActivity extends android.app.Activity {
         WebView.HitTestResult hit = webView.getHitTestResult();
         int type = hit == null ? WebView.HitTestResult.UNKNOWN_TYPE : hit.getType();
         String extra = hit == null ? null : hit.getExtra();
-
         boolean image = type == WebView.HitTestResult.IMAGE_TYPE ||
                 type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
         boolean link = type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
                 type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
-        String target = (extra != null && (link || image)) ? extra : currentUrl();
+        String target = extra != null && (link || image) ? extra : currentUrl();
         if (target == null) target = "";
-
-        List<String> labels = new ArrayList<>(Arrays.asList("在新标签页打开", "后台打开", "分享"));
-        List<Runnable> actions = new ArrayList<>();
         final String selected = target;
-        actions.add(() -> openTab(selected.isEmpty() ? null : selected, true));
-        actions.add(() -> openTab(selected.isEmpty() ? null : selected, false));
-        actions.add(() -> shareText(selected.isEmpty() ? currentUrl() : selected));
 
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(dp(20), dp(10), dp(20), dp(10));
+        menu.setBackgroundColor(BLACK);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(menu).create();
+
+        addContextItem(menu, "新标签页打开", () -> openTab(selected.isEmpty() ? null : selected, true), dialog);
+        addContextItem(menu, "后台打开", () -> openTab(selected.isEmpty() ? null : selected, false), dialog);
+        addContextItem(menu, "分享", () -> shareText(selected.isEmpty() ? currentUrl() : selected), dialog);
         if (image && !selected.isEmpty()) {
-            labels.add("保存图片");
-            actions.add(() -> enqueueDownload(selected, webView.getSettings().getUserAgentString(), null, "image/*"));
-            labels.add("以图搜图（Google）");
-            actions.add(() -> searchByImage(selected));
+            addContextItem(menu, "保存图片到相册", () ->
+                    enqueueDownload(selected, webView.getSettings().getUserAgentString(), null, "image/*"), dialog);
+            addContextItem(menu, "Google 以图搜图", () -> searchByImage(selected), dialog);
         }
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
+            dialog.getWindow().setGravity(Gravity.CENTER);
+            dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.82f), -2);
+        }
+    }
 
-        new AlertDialog.Builder(this)
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> actions.get(which).run())
-                .show();
+    private void addContextItem(LinearLayout parent, String label, Runnable action, AlertDialog dialog) {
+        TextView item = new TextView(this);
+        item.setText(label);
+        item.setTextColor(WHITE);
+        item.setTextSize(15);
+        item.setGravity(Gravity.CENTER);
+        parent.addView(item, new LinearLayout.LayoutParams(-1, dp(52)));
+        addWhiteRule(parent);
+        item.setOnClickListener(v -> {
+            dialog.dismiss();
+            action.run();
+        });
+    }
+
+    private void addWhiteRule(android.view.ViewGroup parent) {
+        View line = new View(this);
+        line.setBackgroundColor(WHITE);
+        parent.addView(line, new android.view.ViewGroup.LayoutParams(-1, dp(1)));
     }
 
     private void shareText(String text) {
@@ -555,7 +605,7 @@ public class MainActivity extends android.app.Activity {
             String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
             request.setTitle(fileName);
             request.setDescription("黑曜浏览器下载");
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_PICTURES, fileName);
             if (userAgent != null) request.addRequestHeader("User-Agent", userAgent);
             String cookie = CookieManager.getInstance().getCookie(url);
             if (cookie != null) request.addRequestHeader("Cookie", cookie);
@@ -685,7 +735,7 @@ public class MainActivity extends android.app.Activity {
         TextView button = new TextView(this);
         button.setText(text);
         button.setTextColor(WHITE);
-        button.setTextSize(22);
+        button.setTextSize(15);
         button.setGravity(Gravity.CENTER);
         button.setBackgroundColor(BLACK);
         button.setContentDescription("刷新");
@@ -696,12 +746,12 @@ public class MainActivity extends android.app.Activity {
         TextView button = new TextView(this);
         button.setText(symbol);
         button.setTextColor(WHITE);
-        button.setTextSize(21);
+        button.setTextSize(15);
         button.setGravity(Gravity.CENTER);
         button.setBackgroundColor(BLACK);
-        button.setContentDescription("⌕".equals(symbol) ? "页内查找" :
-                "▤".equals(symbol) ? "标签页" :
-                "+".equals(symbol) ? "新标签页" : "分享");
+        button.setContentDescription("找".equals(symbol) ? "页内查找" :
+                "表".equals(symbol) ? "标签页" :
+                "新".equals(symbol) ? "新标签页" : "分享");
         parent.addView(button, new LinearLayout.LayoutParams(0, -1, 1));
         button.setOnClickListener(v -> action.run());
     }
