@@ -1,0 +1,61 @@
+name: Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_NDK_VERSION: 27.0.12077973
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android components
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1"
+
+      - name: Build optimized arm64 APK
+        run: gradle --no-daemon clean assembleRelease
+
+      - name: Verify APK ABI
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -l "$APK" | tee apk-files.txt
+          grep -q 'lib/arm64-v8a/libarch_guard.so' apk-files.txt
+          if grep -Eq 'lib/(armeabi-v7a|x86|x86_64)/' apk-files.txt; then
+            echo 'Unexpected ABI found in APK' >&2
+            exit 1
+          fi
+          test "$(grep -Ec 'lib/[^/]+/[^/]+\.so' apk-files.txt)" -eq 1
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ObsidianBrowser-arm64-v8a-Android15
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
