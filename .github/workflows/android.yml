@@ -1,4 +1,5 @@
 name: Android APK
+run-name: Build Android APK (arm64-v8a)
 
 on:
   push:
