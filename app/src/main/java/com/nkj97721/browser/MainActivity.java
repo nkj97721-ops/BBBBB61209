@@ -566,7 +566,6 @@ public class MainActivity extends android.app.Activity {
         String extra = hit == null ? null : hit.getExtra();
 
         boolean image = type == WebView.HitTestResult.IMAGE_TYPE ||
-                type == WebView.HitTestResult.SRC_IMAGE_TYPE ||
                 type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
         boolean link = type == WebView.HitTestResult.SRC_ANCHOR_TYPE ||
                 type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
